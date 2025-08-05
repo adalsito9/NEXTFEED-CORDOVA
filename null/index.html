@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mi API Social</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Login y Registro -->
+    <div id="authScreen" class="screen active">
+      <div class="auth-tabs">
+        <button id="loginTabButton" class="tab-button active">Iniciar sesión</button>
+        <button id="registerTabButton" class="tab-button">Registrarse</button>
+      </div>
+      <div id="loginTab" class="tab-content active">
+        <h2>Iniciar sesión</h2>
+        <input type="text" id="loginUsername" placeholder="Usuario">
+        <input type="password" id="loginPassword" placeholder="Contraseña">
+        <button id="loginButton" class="button">Entrar</button>
+      </div>
+      <div id="registerTab" class="tab-content">
+        <h2>Registrarse</h2>
+        <input type="text" id="registerUsername" placeholder="Usuario">
+        <input type="password" id="registerPassword" placeholder="Contraseña">
+        <button id="registerButton" class="button">Crear cuenta</button>
+      </div>
+    </div>
+
+    <!-- Pantalla principal -->
+    <div id="mainAppScreen" class="screen">
+      <header>
+        <h1>Mi API Social</h1>
+        <div class="user-info">
+          <span id="userWelcome"></span>
+          <button id="profileButton" class="button secondary">Perfil</button>
+          <button id="logoutButton" class="button secondary">Salir</button>
+        </div>
+      </header>
+      <div class="actions">
+        <input type="text" id="postSearchInput" placeholder="Buscar publicaciones...">
+        <button id="searchButton" class="button">Buscar</button>
+        <button id="createPostButton" class="button primary">Crear publicación</button>
+      </div>
+      <div id="postsList"></div>
+      <div class="pagination">
+        <button id="prevPageButton" class="button secondary">Anterior</button>
+        <span id="currentPageInfo"></span>
+        <button id="nextPageButton" class="button secondary">Siguiente</button>
+      </div>
+    </div>
+
+    <!-- Formulario de publicación -->
+    <div id="postFormScreen" class="screen">
+      <h2 id="postFormTitle">Crear Publicación</h2>
+      <input type="hidden" id="postIdToEdit">
+      <input type="text" id="postTitle" placeholder="Título">
+      <textarea id="postContent" placeholder="Contenido" rows="4"></textarea>
+      <input type="text" id="postImageUrl" placeholder="URL de imagen (opcional)">
+      <div class="form-actions">
+        <button id="savePostButton" class="button primary">Guardar</button>
+        <button id="cancelPostButton" class="button secondary">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- Perfil -->
+    <div id="profileScreen" class="screen">
+      <h2>Mi Perfil</h2>
+      <img id="profileAvatar" src="" alt="Avatar" class="avatar">
+      <div><strong>Usuario:</strong> <span id="profileUsername"></span></div>
+      <div><strong>Bio:</strong> <span id="profileBio"></span></div>
+      <h3>Editar perfil</h3>
+      <input type="text" id="newProfileUsername" placeholder="Nuevo usuario">
+      <input type="text" id="newProfileBio" placeholder="Nueva bio">
+      <input type="text" id="newProfileAvatarUrl" placeholder="URL de avatar">
+      <div class="form-actions">
+        <button id="updateProfileButton" class="button primary">Actualizar</button>
+        <button id="backToMainButton" class="button secondary">Volver</button>
+      </div>
+    </div>
+
+    <!-- Mensajes -->
+    <div id="appMessage" class="message"></div>
+  </div>
+  <script src="js/app.js"></script>
+</body>
+</html>
