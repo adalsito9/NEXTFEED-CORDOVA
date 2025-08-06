@@ -88,50 +88,53 @@ function checkAuthStatus() {
 
 async function handleRegister() {
     const username = document.getElementById('registerUsername') ? document.getElementById('registerUsername').value : '';
+    const email = document.getElementById('registerEmail') ? document.getElementById('registerEmail').value : '';
     const password = document.getElementById('registerPassword') ? document.getElementById('registerPassword').value : '';
-    if (!username || !password) {
-        displayMessage('Usuario y contraseña son obligatorios', 'error');
+    if (!username || !email || !password) {
+        displayMessage('Usuario, correo y contraseña son obligatorios', 'error');
         return;
     }
     try {
         const response = await fetch(`${API_BASE_URL}/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ username, email, password })
         });
         const data = await response.json();
         if (response.ok) {
-            displayMessage(data.message || 'Usuario registrado correctamente', 'success');
+            displayMessage(data.mensaje || 'Usuario registrado correctamente', 'success');
             showAuthTab('loginTab');
         } else {
-            displayMessage(data.message || 'Error al registrar', 'error');
+            displayMessage(data.mensaje || 'Error al registrar', 'error');
         }
     } catch (error) {
         displayMessage('Error de conexión al registrar', 'error');
     }
 }
 
+
+
 async function handleLogin() {
-    const username = document.getElementById('loginUsername') ? document.getElementById('loginUsername').value : '';
+    const email = document.getElementById('loginEmail') ? document.getElementById('loginEmail').value : '';
     const password = document.getElementById('loginPassword') ? document.getElementById('loginPassword').value : '';
-    if (!username || !password) {
-        displayMessage('Usuario y contraseña son obligatorios', 'error');
+    if (!email || !password) {
+        displayMessage('Correo y contraseña son obligatorios', 'error');
         return;
     }
     try {
         const response = await fetch(`${API_BASE_URL}/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ email, password })
         });
         const data = await response.json();
         if (response.ok) {
-            storeAuthData(data.token, data.user.username, data.user.id, data.user.role);
-            displayMessage(data.message || 'Login exitoso', 'success');
+            storeAuthData(data.token, data.user.username, data.user.id, data.user.role, data.user.email);
+            displayMessage(data.mensaje || 'Login exitoso', 'success');
             showMainAppScreen();
             fetchPosts();
         } else {
-            displayMessage(data.message || 'Usuario o contraseña incorrectos', 'error');
+            displayMessage(data.mensaje || 'Correo o contraseña incorrectos', 'error');
         }
     } catch (error) {
         displayMessage('Error de conexión al iniciar sesión', 'error');
@@ -152,15 +155,17 @@ function handleLogout() {
     showAuthTab('loginTab');
 }
 
-function storeAuthData(token, username, userId, userRole) {
+function storeAuthData(token, username, userId, userRole, email) {
     localStorage.setItem('jwtToken', token);
     localStorage.setItem('username', username);
     localStorage.setItem('userId', userId);
     localStorage.setItem('userRole', userRole);
+    localStorage.setItem('email', email);
     currentToken = token;
     currentUsername = username;
     currentUserId = userId;
     currentUserRole = userRole;
+    currentUserEmail = email;
 }
 
 // --- Publicaciones ---
@@ -580,9 +585,11 @@ async function showProfileScreen() {
             const profile = (data.profiles && data.profiles[0]) || data.profile || {};
             if (document.getElementById('profileUsername')) document.getElementById('profileUsername').textContent = profile.username || '';
             if (document.getElementById('profileBio')) document.getElementById('profileBio').textContent = profile.bio || '';
+            if (document.getElementById('profileEmail')) document.getElementById('profileEmail').textContent = profile.email || '';
             if (document.getElementById('profileAvatar')) document.getElementById('profileAvatar').src = profile.avatarUrl || '';
             if (document.getElementById('newProfileUsername')) document.getElementById('newProfileUsername').value = profile.username || '';
             if (document.getElementById('newProfileBio')) document.getElementById('newProfileBio').value = profile.bio || '';
+            if (document.getElementById('newProfileEmail')) document.getElementById('newProfileEmail').value = profile.email || '';
             if (document.getElementById('newProfileAvatarUrl')) document.getElementById('newProfileAvatarUrl').value = profile.avatarUrl || '';
         } else {
             displayMessage(data.mensaje || 'Error al cargar perfil', 'error');
@@ -597,6 +604,7 @@ async function showProfileScreen() {
 async function updateProfile() {
     const newUsername = document.getElementById('newProfileUsername') ? document.getElementById('newProfileUsername').value : '';
     const newBio = document.getElementById('newProfileBio') ? document.getElementById('newProfileBio').value : '';
+    const newEmail = document.getElementById('newProfileEmail') ? document.getElementById('newProfileEmail').value : '';
     const newAvatarUrl = document.getElementById('newProfileAvatarUrl') ? document.getElementById('newProfileAvatarUrl').value : '';
     try {
         const response = await fetch(`${API_BASE_URL}/profile/_id/${currentUserId}`, {
