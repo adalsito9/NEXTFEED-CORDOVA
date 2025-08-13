@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>NextFeed - Red Social Moderna</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Una red social moderna y elegante para compartir momentos" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Pantalla de Autenticación -->
+      <div id="authScreen" class="screen active">
+        <div class="auth-tabs">
+          <button id="loginTabButton" class="tab-button active">
+            <i class="fas fa-sign-in-alt"></i> Iniciar sesión
+          </button>
+          <button id="registerTabButton" class="tab-button">
+            <i class="fas fa-user-plus"></i> Registrarse
+          </button>
+        </div>
+        
+        <div class="card">
+          <div id="loginTab" class="tab-content active">
+            <h2>¡Bienvenido de vuelta!</h2>
+            <p class="text-center mb-4">Inicia sesión para continuar</p>
+            
+            <div class="form-group">
+              <label for="loginEmail">Correo electrónico</label>
+              <input type="email" id="loginEmail" placeholder="tu@email.com" autocomplete="username" />
+            </div>
+            
+            <div class="form-group">
+              <label for="loginPassword">Contraseña</label>
+              <input type="password" id="loginPassword" placeholder="Tu contraseña" autocomplete="current-password" />
+            </div>
+            
+            <button id="loginButton" class="button primary full-width">
+              <i class="fas fa-sign-in-alt"></i> Iniciar sesión
+            </button>
+          </div>
+          
+          <div id="registerTab" class="tab-content">
+            <h2>Únete a NextFeed</h2>
+            <p class="text-center mb-4">Crea tu cuenta y comienza a compartir</p>
+            
+            <div class="form-group">
+              <label for="registerUsername">Nombre de usuario</label>
+              <input type="text" id="registerUsername" placeholder="Tu nombre de usuario" />
+            </div>
+            
+            <div class="form-group">
+              <label for="registerEmail">Correo electrónico</label>
+              <input type="email" id="registerEmail" placeholder="tu@email.com" required />
+            </div>
+            
+            <div class="form-group">
+              <label for="registerPassword">Contraseña</label>
+              <input type="password" id="registerPassword" placeholder="Crea una contraseña segura" />
+            </div>
+            
+            <button id="registerButton" class="button primary full-width">
+              <i class="fas fa-user-plus"></i> Crear cuenta
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pantalla Principal -->
+      <div id="mainAppScreen" class="screen">
+        <header class="mb-4">
+          <h1 class="app-title">NextFeed</h1>
+          <div class="user-info">
+            <span id="userWelcome" class="text-muted"></span>
+            <div class="user-actions">
+              <button id="profileButton" class="button secondary" title="Mi perfil">
+                <i class="fas fa-user"></i>
+              </button>
+              <button id="logoutButton" class="button secondary" title="Cerrar sesión">
+                <i class="fas fa-sign-out-alt"></i>
+              </button>
+            </div>
+          </div>
+        </header>
+        
+        <div class="search-bar">
+          <input type="text" id="postSearchInput" placeholder="Buscar publicaciones..." />
+          <button id="searchButton" title="Buscar">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+        
+        <button id="createPostButton" class="button primary full-width mb-4">
+          <i class="fas fa-plus"></i> Crear publicación
+        </button>
+        
+        <div id="postsList"></div>
+        
+        <div class="pagination">
+          <button id="prevPageButton" class="button secondary">Anterior</button>
+          <span id="currentPageInfo"></span>
+          <button id="nextPageButton" class="button secondary">Siguiente</button>
+        </div>
+      </div>
+
+      <!-- Formulario de Publicación -->
+      <div id="postFormScreen" class="screen">
+        <header class="mb-4">
+          <button id="cancelPostButton" class="button secondary" title="Volver">
+            <i class="fas fa-arrow-left"></i>
+          </button>
+          <h2 id="postFormTitle">Crear Publicación</h2>
+        </header>
+        
+        <div class="card">
+          <input type="hidden" id="postIdToEdit" />
+          
+          <div class="form-group">
+            <label for="postTitle">Título</label>
+            <input type="text" id="postTitle" placeholder="Título de tu publicación" />
+          </div>
+          
+          <div class="form-group">
+            <label for="postContent">Contenido</label>
+            <textarea id="postContent" placeholder="¿Qué quieres compartir?" rows="4"></textarea>
+          </div>
+          
+          <div class="form-group">
+            <label for="postImageUrl">URL de imagen (opcional)</label>
+            <input type="url" id="postImageUrl" placeholder="https://ejemplo.com/imagen.jpg" />
+          </div>
+          
+          <div class="form-actions">
+            <button id="savePostButton" class="button primary">
+              <i class="fas fa-save"></i> Guardar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Perfil Personal -->
+      <div id="profileScreen" class="screen">
+        <header class="mb-4">
+          <button id="backToMainButton" class="button secondary" title="Volver">
+            <i class="fas fa-arrow-left"></i>
+          </button>
+          <h2>Mi Perfil</h2>
+        </header>
+        
+        <div class="profile-card">
+          <img id="profileAvatar" src="" alt="Avatar" class="profile-avatar" />
+          <h3 id="profileUsername"></h3>
+          <p id="profileBio" class="text-muted"></p>
+          <p id="profileEmail" class="text-muted">
+            <i class="fas fa-envelope"></i> <span></span>
+          </p>
+          
+          <!-- Estadísticas del perfil -->
+          <div id="profileStats"></div>
+        </div>
+        
+        <div class="card">
+          <h3>Editar perfil</h3>
+          
+          <div class="form-group">
+            <label for="newProfileUsername">Nombre de usuario</label>
+            <input type="text" id="newProfileUsername" placeholder="Nuevo nombre de usuario" />
+          </div>
+          
+          <div class="form-group">
+            <label for="newProfileBio">Biografía</label>
+            <textarea id="newProfileBio" placeholder="Cuéntanos sobre ti" rows="3"></textarea>
+          </div>
+          
+          <div class="form-group">
+            <label for="newProfileEmail">Correo electrónico</label>
+            <input type="email" id="newProfileEmail" placeholder="nuevo@email.com" />
+          </div>
+          
+          <div class="form-group">
+            <label for="newProfileAvatarUrl">URL del avatar</label>
+            <input type="url" id="newProfileAvatarUrl" placeholder="https://ejemplo.com/avatar.jpg" />
+          </div>
+          
+          <button id="updateProfileButton" class="button primary full-width">
+            <i class="fas fa-user-edit"></i> Actualizar perfil
+          </button>
+        </div>
+      </div>
+
+      <!-- Perfil Público -->
+      <div id="publicProfileScreen" class="screen">
+        <header class="mb-4">
+          <button id="backToMainFromPublicProfile" class="button secondary" title="Volver">
+            <i class="fas fa-arrow-left"></i>
+          </button>
+          <h2>Perfil Público</h2>
+        </header>
+        
+        <div class="profile-card">
+                      <img id="publicProfileAvatar" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE1MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE1MCIgZmlsbD0iIzY2N2VlYSIvPjx0ZXh0IHg9Ijc1IiB5PSI4NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjQ4IiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiPlU8L3RleHQ+PC9zdmc+" alt="Avatar" class="profile-avatar" />
+          <h3 id="publicProfileUsername">Usuario</h3>
+          <p id="publicProfileBio" class="text-muted">No hay biografía disponible</p>
+          <p id="publicProfileEmail" class="text-muted">
+            <i class="fas fa-envelope"></i> <span>Correo no disponible</span>
+          </p>
+          
+          <div id="publicProfileFollowBtnContainer" class="mt-4"></div>
+          
+          <div class="profile-stats">
+            <div class="stat-item">
+              <span id="publicProfilePostsCount" class="stat-number">0</span>
+              <span class="stat-label">Publicaciones</span>
+            </div>
+            <div class="stat-item">
+              <span id="publicProfileFollowers" class="stat-number">0</span>
+              <span class="stat-label">Seguidores</span>
+            </div>
+            <div class="stat-item">
+              <span id="publicProfileFollowing" class="stat-number">0</span>
+              <span class="stat-label">Siguiendo</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <h3>Publicaciones</h3>
+          <div id="publicProfilePostsList"></div>
+        </div>
+      </div>
+
+      <!-- Configuración de Avatar -->
+      <div id="avatarSetupScreen" class="screen">
+        <div class="avatar-setup-container">
+          <h2>¡Bienvenido a NextFeed!</h2>
+          <p class="text-muted mb-4">Agrega una foto de perfil para que los demás te reconozcan</p>
+          
+          <div class="avatar-preview">
+            <img id="avatarPreview" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE1MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE1MCIgZmlsbD0iIzY2N2VlYSIvPjx0ZXh0IHg9Ijc1IiB5PSI4NSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjQ4IiBmb250LXdlaWdodD0iYm9sZCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiPlU8L3RleHQ+PC9zdmc+" alt="Preview avatar">
+          </div>
+          
+          <div class="card">
+            <div class="form-group">
+              <label for="avatarUrlInput">URL de tu imagen de perfil</label>
+              <input type="url" id="avatarUrlInput" placeholder="https://ejemplo.com/mi-foto.jpg">
+            </div>
+            
+            <div class="avatar-actions">
+              <button id="uploadAvatarBtn" class="button primary full-width mb-2">
+                <i class="fas fa-upload"></i> Subir Avatar
+              </button>
+              <button id="skipAvatarBtn" class="button secondary full-width">
+                <i class="fas fa-forward"></i> Saltar por ahora
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navegación Inferior -->
+      <nav id="bottomNav">
+        <button onclick="showMainAppScreen()" title="Inicio">
+          <i class="fas fa-home"></i>
+        </button>
+        <button onclick="showCreatePostScreen()" title="Nuevo post">
+          <i class="fas fa-plus"></i>
+        </button>
+        <button onclick="showProfileScreen()" title="Perfil">
+          <i class="fas fa-user"></i>
+        </button>
+        <button onclick="toggleTheme()" title="Cambiar tema">
+          <i class="fas fa-moon"></i>
+        </button>
+      </nav>
+
+      <!-- Modal de Confirmación de Logout -->
+      <div id="logoutModal" class="modal-confirm" style="display:none;">
+        <div class="modal-content">
+          <h3>¿Deseas cerrar sesión?</h3>
+          <p class="text-muted mb-4">Se cerrará tu sesión actual</p>
+          <div class="form-actions">
+            <button id="confirmLogoutBtn" class="button primary">Sí, cerrar sesión</button>
+            <button id="cancelLogoutBtn" class="button secondary">Cancelar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal de Confirmación de Crear Publicación -->
+      <div id="createPostModal" class="modal-confirm" style="display:none;">
+        <div class="modal-content">
+          <h3>Confirmar Publicación</h3>
+          <p class="text-muted mb-4">Revisa los detalles de tu publicación antes de publicarla</p>
+          
+          <div class="card mb-4">
+            <h4 id="confirmPostTitle"></h4>
+            <p id="confirmPostContent"></p>
+            <img id="confirmPostImage" src="" alt="Imagen de la publicación" class="post-image" style="display:none;">
+          </div>
+          
+          <div class="form-actions">
+            <button onclick="submitPost('', document.getElementById('postTitle').value, document.getElementById('postContent').value, document.getElementById('postImageUrl').value)" class="button primary">
+              <i class="fas fa-check"></i> Confirmar Publicación
+            </button>
+            <button onclick="hideCreatePostModal()" class="button secondary">
+              <i class="fas fa-times"></i> Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal de Confirmación de Actualizar Perfil -->
+      <div id="updateProfileModal" class="modal-confirm" style="display:none;">
+        <div class="modal-content">
+          <h3>Confirmar Cambios</h3>
+          <p class="text-muted mb-4">Revisa los cambios antes de actualizar tu perfil</p>
+          
+          <div class="card mb-4">
+            <div class="profile-info">
+              <img id="confirmProfileAvatar" src="" alt="Avatar" class="profile-avatar" style="width: 80px; height: 80px; display:none;">
+              <h4 id="confirmProfileUsername"></h4>
+              <p id="confirmProfileBio" class="text-muted"></p>
+              <p id="confirmProfileEmail" class="text-muted">
+                <i class="fas fa-envelope"></i> <span></span>
+              </p>
+            </div>
+          </div>
+          
+          <div class="form-actions">
+            <button onclick="updateProfile()" class="button primary">
+              <i class="fas fa-check"></i> Confirmar Cambios
+            </button>
+            <button onclick="hideUpdateProfileModal()" class="button secondary">
+              <i class="fas fa-times"></i> Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mensajes de Alerta -->
+      <div id="appMessage" class="message hidden"></div>
+    </div>
+
+    <script>
+      function toggleTheme() {
+        document.body.classList.toggle("dark-theme");
+        const icon = document.querySelector('#bottomNav button[title="Cambiar tema"] i');
+        if (document.body.classList.contains("dark-theme")) {
+          icon.className = "fas fa-sun";
+        } else {
+          icon.className = "fas fa-moon";
+        }
+      }
+    </script>
+    <script src="js/app.js"></script>
+  </body>
+</html>

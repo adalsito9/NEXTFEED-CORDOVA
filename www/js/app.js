@@ -1,3 +1,5 @@
+// const API_BASE_URL = 'https://miproyectoapi.pagekite.me/api';
+
 const API_BASE_URL = 'http://localhost:3000/api';
 
 let currentToken = localStorage.getItem('jwtToken') || null;
@@ -129,9 +131,9 @@ async function handleLogin() {
         });
         const data = await response.json();
         if (response.ok) {
-            storeAuthData(data.token, data.user.username, data.user.id, data.user.role, data.user.email);
+            storeAuthData(data.token, data.user.username, data.user.id, data.user.role, data.user.email, data.user.avatarUrl);
             displayMessage(data.mensaje || 'Login exitoso', 'success');
-            showMainAppScreen();
+        checkAvatarSetup(); // Cambia esto de showMainAppScreen() a checkAvatarSetup()
             fetchPosts();
         } else {
             displayMessage(data.mensaje || 'Correo o contraseña incorrectos', 'error');
@@ -155,12 +157,14 @@ function handleLogout() {
     showAuthTab('loginTab');
 }
 
-function storeAuthData(token, username, userId, userRole, email) {
+function storeAuthData(token, username, userId, userRole, email, avatarUrl = '') {
     localStorage.setItem('jwtToken', token);
     localStorage.setItem('username', username);
     localStorage.setItem('userId', userId);
     localStorage.setItem('userRole', userRole);
     localStorage.setItem('email', email);
+    localStorage.setItem('avatarUrl', avatarUrl || '');
+    
     currentToken = token;
     currentUsername = username;
     currentUserId = userId;
@@ -170,10 +174,90 @@ function storeAuthData(token, username, userId, userRole, email) {
 
 // --- Publicaciones ---
 
+
+
+
+async function checkAvatarSetup() {
+    const response = await fetch(`${API_BASE_URL}/profile/_id/${currentUserId}`, {
+        headers: { 'Authorization': `Bearer ${currentToken}` }
+    });
+    
+    if (response.ok) {
+        const data = await response.json();
+        const profile = (data.profiles && data.profiles[0]) || data.profile || {};
+        
+        // Si no tiene avatarUrl o está vacío, mostrar pantalla de setup
+        if (!profile.avatarUrl || profile.avatarUrl.trim() === '') {
+            showScreen('avatarSetupScreen');
+            setupAvatarEventListeners();
+        } else {
+            showMainAppScreen();
+        }
+    } else {
+        showMainAppScreen();
+    }
+}
+
+function setupAvatarEventListeners() {
+    // Preview de la imagen al escribir la URL
+    document.getElementById('avatarUrlInput')?.addEventListener('input', function() {
+        const url = this.value.trim();
+        const preview = document.getElementById('avatarPreview');
+        if (url) {
+            preview.src = url;
+        } else {
+            preview.src = 'https://via.placeholder.com/150';
+        }
+    });
+
+    // Botón de subir avatar
+    document.getElementById('uploadAvatarBtn')?.addEventListener('click', async function() {
+        const avatarUrl = document.getElementById('avatarUrlInput')?.value.trim();
+        
+        if (!avatarUrl) {
+            displayMessage('Por favor ingresa una URL válida', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/profile/avatar`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${currentToken}`
+                },
+                body: JSON.stringify({ avatarUrl })
+            });
+
+            const data = await response.json();
+            
+            if (response.ok && data.success) {
+                localStorage.setItem('avatarUrl', avatarUrl);
+                displayMessage('Avatar actualizado exitosamente', 'success');
+                showMainAppScreen();
+                fetchPosts();
+            } else {
+                throw new Error(data.message || 'Error al actualizar avatar');
+            }
+        } catch (error) {
+            displayMessage(error.message, 'error');
+        }
+    });
+
+    // Botón de saltar
+    document.getElementById('skipAvatarBtn')?.addEventListener('click', function() {
+        displayMessage('Puedes agregar una foto de perfil más tarde en tu configuración', 'info');
+        showMainAppScreen();
+        fetchPosts();
+    });
+}
+
+
+
 async function fetchPosts() {
     const postsList = document.getElementById('postsList');
     if (!postsList) return;
-    postsList.innerHTML = '<p>Cargando publicaciones...</p>';
+    postsList.innerHTML = '<div class="loading-spinner">Cargando publicaciones...</div>';
     const currentSearchTerm = document.getElementById('postSearchInput') ? document.getElementById('postSearchInput').value.trim() : '';
 
     let url;
@@ -184,35 +268,43 @@ async function fetchPosts() {
     }
 
     try {
-        const response = await fetch(url, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${currentToken}`
-            }
-        });
-        const data = await response.json();
-        if (response.ok) {
-            postsList.innerHTML = '';
-            if (!data.posts || data.posts.length === 0) {
-                postsList.innerHTML = '<p>No hay publicaciones para mostrar.</p>';
-            } else {
-                data.posts.forEach(post => {
-                    postsList.innerHTML += createPostCard(post);
-                });
-                addDynamicListeners();
-            }
-            currentPage = data.currentPage || 1;
-            totalPages = data.totalPages || 1;
-            updatePaginationControls();
-        } else {
-            displayMessage(data.message || 'Error al cargar publicaciones', 'error');
-            postsList.innerHTML = '<p>Error al cargar publicaciones.</p>';
+    const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${currentToken}`
         }
-    } catch (error) {
-        displayMessage('Error de conexión al cargar publicaciones', 'error');
-        postsList.innerHTML = '<p>Error de conexión al cargar publicaciones.</p>';
+    });
+
+    if (response.status === 204) {
+        postsList.innerHTML = '<p>No hay publicaciones disponibles.</p>';
+        return;
     }
+
+    const data = await response.json();
+
+    if (response.ok && data) {
+        postsList.innerHTML = '';
+        if (!data.posts || data.posts.length === 0) {
+            postsList.innerHTML = '<p>No hay publicaciones para mostrar.</p>';
+        } else {
+            data.posts.forEach(post => {
+                postsList.innerHTML += createPostCard(post);
+            });
+            addDynamicListeners();
+        }
+        currentPage = data.currentPage || 1;
+        totalPages = data.totalPages || 1;
+        updatePaginationControls();
+    } else {
+        displayMessage(data.message || 'Error al cargar publicaciones', 'error');
+        postsList.innerHTML = '<p>Error al cargar publicaciones.</p>';
+    }
+} catch (error) {
+    console.error('Error:', error);
+    displayMessage('Error de conexión al cargar publicaciones', 'error');
+    postsList.innerHTML = '<p>Error de conexión al cargar publicaciones.</p>';
+}
     if (document.getElementById('postSearchInput')) document.getElementById('postSearchInput').value = '';
 }
 
@@ -234,7 +326,7 @@ function createPostCard(post) {
     let actionsHtml = '';
 
     if (isOwner || isAdmin) {
-        actionsHtml = `
+        actionsHtml += `
             <button class="edit-post-btn button secondary" data-id="${post._id}">
                 <i class="fas fa-edit"></i> Editar
             </button>
@@ -243,14 +335,29 @@ function createPostCard(post) {
             </button>
         `;
     }
-    
+
+    // Saber si el usuario ya dio like
+    const liked = post.likes && post.likes.includes(currentUserId);
+
+    actionsHtml += `
+        <button class="like-post-btn button secondary${liked ? ' liked' : ''}" data-id="${post._id}">
+            <i class="fas fa-heart"></i> Me gusta (<span id="likes-count-${post._id}">${post.likes ? post.likes.length : 0}</span>)
+        </button>
+    `;
 
     return `
         <div class="post" data-id="${post._id}">
             <div class="post-header">
-                <h3>${post.title}</h3>
-                <div class="post-meta">
-                    Por: <strong>${post.username}</strong> el ${postDate}
+                <div class="post-user-info">
+                    <img src="${post.userAvatar || 'https://via.placeholder'}" 
+                         alt="${post.username}" 
+                         class="post-user-avatar">
+                    <div>
+                        <h3>${post.title}</h3>
+                        <div class="post-meta">
+                            Por: <strong class="user-link" data-userid="${post.user}">${post.username}</strong> el ${postDate}
+                        </div>
+                    </div>
                 </div>
             </div>
             ${post.imageUrl ? `<img src="${post.imageUrl}" alt="${post.title}" class="post-image">` : ''}
@@ -289,6 +396,24 @@ function addDynamicListeners() {
     document.querySelectorAll('.add-comment-btn').forEach(btn => {
         btn.addEventListener('click', () => addComment(btn.dataset.id));
     });
+
+    // Agrega listener dinámico:
+document.querySelectorAll('.like-post-btn').forEach(btn => {
+        btn.addEventListener('click', () => likePost(btn.dataset.id));
+    });
+
+
+      document.querySelectorAll('.user-link').forEach(link => {
+        link.addEventListener('click', () => {
+            const userId = link.getAttribute('data-userid');
+            if (userId) showUserProfile(userId);
+        });
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('backToMainFromPublicProfile');
+  if (btn) btn.addEventListener('click', showMainAppScreen);
+});
 }
 
 async function showCreatePostScreen() {
@@ -299,6 +424,150 @@ async function showCreatePostScreen() {
     if (document.getElementById('postImageUrl')) document.getElementById('postImageUrl').value = '';
     showScreen('postFormScreen');
 }
+
+
+
+async function likePost(postId) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/posts/like/${postId}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${currentToken}` }
+    });
+    const data = await res.json();
+    displayMessage(data.mensaje, res.ok ? 'success' : 'error');
+    if (res.ok && document.getElementById(`likes-count-${postId}`)) {
+      document.getElementById(`likes-count-${postId}`).textContent = data.likes;
+      // Cambia el estilo del botón
+      const btn = document.querySelector(`.like-post-btn[data-id="${postId}"]`);
+      if (btn) {
+        if (data.liked) {
+          btn.classList.add('liked');
+        } else {
+          btn.classList.remove('liked');
+        }
+      }
+    }
+  } catch (e) {
+    displayMessage('Error al dar me gusta', 'error');
+  }
+}
+// ...existing code...
+
+async function showUserProfile(userId) {
+    if (!userId || userId === 'undefined') {
+        displayMessage('ID de usuario no válido', 'error');
+        return;
+    }
+
+    showScreen('publicProfileScreen');
+    try {
+        const response = await fetch(`${API_BASE_URL}/profile/id/${userId}`, {
+            headers: { 
+                'Authorization': `Bearer ${currentToken}`,
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.mensaje || 'Error al cargar perfil');
+        }
+
+        const data = await response.json();
+        
+        // Debug: Verifica la estructura de la respuesta
+        console.log('Datos del perfil recibidos:', data);
+        
+        // Asegúrate de que la estructura coincide con lo que esperas
+        const profile = data.profile || data;
+        const posts = data.posts || [];
+        const isFollowing = data.isFollowing || false;
+
+        // Actualizar UI del perfil
+        document.getElementById('publicProfileUsername').textContent = profile.username || 'Usuario';
+        document.getElementById('publicProfileBio').textContent = profile.bio || 'No hay biografía';
+        document.getElementById('publicProfileAvatar').src = profile.avatarUrl || 'https://via.placeholder.com/150';
+        document.getElementById('publicProfileEmail').textContent = profile.email || 'No disponible';
+        
+        // Estadísticas - usa los virtuals si están disponibles
+        document.getElementById('publicProfilePostsCount').textContent = posts.length;
+        document.getElementById('publicProfileFollowers').textContent = 
+            profile.followersCount || (profile.followers ? profile.followers.length : 0);
+        document.getElementById('publicProfileFollowing').textContent = 
+            profile.followingCount || (profile.following ? profile.following.length : 0);
+
+        // Botón de seguir
+        const followContainer = document.getElementById('publicProfileFollowBtnContainer');
+        followContainer.innerHTML = '';
+        
+        if (userId !== currentUserId) {
+            const btn = document.createElement('button');
+            btn.id = 'followUserButton';
+            btn.className = `button ${isFollowing ? 'secondary' : 'primary'}`;
+            btn.innerHTML = `<i class="fas fa-user${isFollowing ? '-minus' : '-plus'}"></i> ${isFollowing ? 'Dejar de seguir' : 'Seguir'}`;
+            btn.onclick = () => followUser(userId, isFollowing);
+            followContainer.appendChild(btn);
+        }
+
+        // Mostrar publicaciones
+        const postsList = document.getElementById('publicProfilePostsList');
+        postsList.innerHTML = posts.length > 0 
+            ? posts.map(post => createPostCard(post)).join('') 
+            : '<p class="no-posts">Este usuario no tiene publicaciones aún.</p>';
+        
+        addDynamicListeners();
+
+    } catch (error) {
+        console.error('Error detallado:', error);
+        displayMessage(error.message || 'Error al cargar perfil', 'error');
+        showMainAppScreen();
+    }
+}
+// Función mejorada para seguir/dejar de seguir
+async function followUser(userId, isCurrentlyFollowing) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/profile/follow/${userId}`, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${currentToken}`
+            }
+        });
+
+        const data = await response.json();
+        
+        if (!response.ok || !data.success) {
+            throw new Error(data.mensaje || 'Error al procesar la solicitud');
+        }
+
+
+        displayMessage(data.mensaje, 'success');
+
+        
+        // Actualizar UI
+        const btn = document.getElementById('followUserButton');
+        if (btn) {
+            const newIsFollowing = !isCurrentlyFollowing;
+            btn.className = `button ${newIsFollowing ? 'secondary' : 'primary'}`;
+            btn.innerHTML = `<i class="fas fa-user${newIsFollowing ? '-minus' : '-plus'}"></i> ${
+                newIsFollowing ? 'Dejar de seguir' : 'Seguir'
+            }`;
+            btn.onclick = () => followUser(userId, newIsFollowing);
+            
+            // Actualizar contadores
+            const followersElement = document.getElementById('publicProfileFollowers');
+            if (followersElement && data.followersCount !== undefined) {
+                followersElement.textContent = data.followersCount;
+            }
+        }
+
+    } catch (error) {
+        console.error('Error en followUser:', error);
+        displayMessage(error.message || 'Error al seguir/dejar de seguir usuario', 'error');
+    }
+}
+
+
 
 async function handlePostSubmit() {
     const postId = document.getElementById('postIdToEdit') ? document.getElementById('postIdToEdit').value : '';
